@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediksi Diabetes - DS Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group-half {
+            margin-bottom: 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-success {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            color: #2e7d32;
+        }
+
+        .result-danger {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            color: #c62828;
+        }
+
+        .result-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .result-message {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .probabilities {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .probability-item {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .probability-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .probability-value {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+            animation: slideIn 0.3s ease-in-out;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🩺 Prediksi Diabetes</h1>
+        <p class="subtitle">Masukkan data kesehatan Anda untuk prediksi </p>
+
+        <form id="predictForm">
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label for="pregnancies">Jumlah Kehamilan</label>
+                    <input type="number" id="pregnancies" name="pregnancies" min="0" max="20" value="0" required>
+                    <div class="help-text">Berapa kali Anda hamil</div>
+                </div>
+                <div class="form-group form-group-half">
+                    <label for="age">Umur</label>
+                    <input type="number" id="age" name="age" min="1" max="120" value="30" required>
+                    <div class="help-text">Umur dalam tahun</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label for="glucose">Kadar Glukosa (mg/dL)</label>
+                    <input type="number" id="glucose" name="glucose" min="0" max="300" value="120" required>
+                    <div class="help-text">Konsentrasi glukosa plasma</div>
+                </div>
+                <div class="form-group form-group-half">
+                    <label for="bloodPressure">Tekanan Darah (mmHg)</label>
+                    <input type="number" id="bloodPressure" name="bloodPressure" min="0" max="200" value="70" required>
+                    <div class="help-text">Tekanan darah diastolik</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label for="skinThickness">Ketebalan Kulit (mm)</label>
+                    <input type="number" id="skinThickness" name="skinThickness" min="0" max="100" value="20" required>
+                    <div class="help-text">Tebal lipatan kulit trisep</div>
+                </div>
+                <div class="form-group form-group-half">
+                    <label for="insulin">Kadar Insulin (mU/ml)</label>
+                    <input type="number" id="insulin" name="insulin" min="0" max="500" value="80" required>
+                    <div class="help-text">Insulin serum 2 jam</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label for="bmi">BMI (Body Mass Index)</label>
+                    <input type="number" id="bmi" name="bmi" min="10" max="70" step="0.1" value="25" required>
+                    <div class="help-text">Berat / (tinggi dalam m)²</div>
+                </div>
+                <div class="form-group form-group-half">
+                    <label for="dpf">Fungsi Silsilah Diabetes</label>
+                    <input type="number" id="dpf" name="dpf" min="0" max="3" step="0.01" value="0.5" required>
+                    <div class="help-text">Riwayat keluarga diabetes</div>
+                </div>
+            </div>
+
+            <button type="submit">Prediksi Sekarang</button>
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Sedang memproses...
+            </div>
+        </form>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-message" id="resultMessage"></div>
+            <div class="probabilities" id="probabilities"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                Pregnancies: parseFloat(document.getElementById('pregnancies').value),
+                Glucose: parseFloat(document.getElementById('glucose').value),
+                BloodPressure: parseFloat(document.getElementById('bloodPressure').value),
+                SkinThickness: parseFloat(document.getElementById('skinThickness').value),
+                Insulin: parseFloat(document.getElementById('insulin').value),
+                BMI: parseFloat(document.getElementById('bmi').value),
+                DiabetesPedigreeFunction: parseFloat(document.getElementById('dpf').value),
+                Age: parseFloat(document.getElementById('age').value)
+            };
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('error').classList.remove('show');
+            document.getElementById('result').classList.remove('show');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Terjadi kesalahan');
+                }
+
+                // Show result
+                const resultDiv = document.getElementById('result');
+                const isDiabetes = result.prediction.toLowerCase().includes('menderita');
+                
+                resultDiv.className = isDiabetes ? 'result show result-danger' : 'result show result-success';
+                document.getElementById('resultTitle').textContent = isDiabetes ? '⚠️ Risiko Diabetes Terdeteksi' : '✅ Risiko Diabetes Rendah';
+                document.getElementById('resultMessage').textContent = result.prediction;
+
+                const probHtml = `
+                    <div class="probability-item">
+                        <div class="probability-label">Tidak Diabetes</div>
+                        <div class="probability-value">${result.probabilities.negative}</div>
+                    </div>
+                    <div class="probability-item">
+                        <div class="probability-label">Diabetes</div>
+                        <div class="probability-value">${result.probabilities.positive}</div>
+                    </div>
+                `;
+                document.getElementById('probabilities').innerHTML = probHtml;
+
+            } catch (error) {
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = '❌ Error: ' + error.message;
+                errorDiv.classList.add('show');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
